@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Messenger - Advanced</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Base colors and fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        
+        :root {
+            /* Dark Theme Variables */
+            --bg-dark: #101827;
+            --bg-medium: #1f2937;
+            --bg-light: #374151;
+            --primary-color: #6366f1; /* Indigo-500 */
+            --accent-color: #3b82f6; /* Blue-500 */
+            --text-color: #e5e7eb;
+            --border-color: #374151;
+            --input-bg: #1f2937;
+            --read-receipt: #34d399; /* Green-400 */
+        }
+
+        .light-mode {
+            /* Light Theme Variables */
+            --bg-dark: #f0f2f5;
+            --bg-medium: #ffffff;
+            --bg-light: #e5e7eb;
+            --primary-color: #4f46e5; 
+            --accent-color: #3b82f6;
+            --text-color: #1f2937;
+            --border-color: #d1d5db; 
+            --input-bg: #ffffff;
+            --read-receipt: #059669; /* Green-600 */
+        }
+
+        /* --- Custom keyframes for smooth animations --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulseShadow {
+            0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+        }
+
+        @keyframes ring {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            50% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+            100% { transform: rotate(0deg); }
+        }
+        /* --------------------------------------------------- */
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.6s ease, color 0.6s ease;
+        }
+
+        /* Applying smooth transitions everywhere */
+        button, input[type="text"], .hover\:bg-bg-light, .message-bubble {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        #app-container {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Message fade-in animation */
+        .animate-fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; 
+        }
+
+        /* Utility Styles */
+        .chat-area::-webkit-scrollbar, .contact-list-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-area::-webkit-scrollbar-thumb, .contact-list-container::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 4px;
+            border: 2px solid var(--bg-dark);
+        }
+        .chat-area::-webkit-scrollbar-track, .contact-list-container::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+            position: relative;
+            user-select: text;
+        }
+        .my-message {
+            background-color: var(--primary-color);
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+            color: white;
+        }
+        .other-message {
+            background-color: var(--bg-light);
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+            color: var(--text-color);
+        }
+        /* Attachment styles */
+        .image-attachment {
+            max-width: 250px;
+            max-height: 250px;
+            border-radius: 12px;
+            cursor: pointer;
+            object-fit: cover;
+            transition: transform 0.2s;
+        }
+        .image-attachment:hover {
+            transform: scale(1.05);
+        }
+
+        .link-preview {
+            display: block;
+            padding: 12px;
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            text-decoration: none;
+            max-width: 250px;
+        }
+        .link-preview:hover {
+            background-color: rgba(0,0,0,0.3);
+        }
+        .link-preview .link-url {
+            font-weight: 600;
+            color: var(--accent-color);
+            word-break: break-all;
+        }
+         .link-preview .link-text {
+            font-size: 0.8rem;
+            color: #a0aec0;
+            margin-top: 4px;
+        }
+
+
+        .read-tick {
+            color: var(--read-receipt);
+            margin-left: 2px;
+            transform: scale(0.9);
+        }
+
+        .contact-item-active {
+             border-left: 5px solid var(--accent-color);
+             background-color: var(--bg-light);
+             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+             transition: background-color 0.3s, border-left 0.3s, box-shadow 0.3s;
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--read-receipt);
+            border-radius: 50%;
+            border: 2px solid var(--bg-dark);
+            margin-left: 8px;
+            flex-shrink: 0;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+
+        /* Remove blur specifically from the 3-dot kebab menu background */
+        #kebab-menu {
+            backdrop-filter: none !important;
+            background-color: var(--bg-medium) !important;
+        }
+
+        /* Call ringing animation */
+        .ringing {
+            animation: ring 1s ease-in-out infinite;
+        }
+
+        /* --- Mobile Responsiveness Fix --- */
+        @media (max-width: 768px) {
+            #app-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+            #main-screen {
+                 position: relative;
+            }
+            
+            #contact-list {
+                width: 100%;
+                min-width: 100%;
+                max-width: 100%;
+            }
+
+            #chat-window {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                z-index: 20;
+                transform: translateX(100%);
+                transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                background-color: var(--bg-medium); 
+            }
+            #chat-window.active {
+                transform: translateX(0);
+            }
+        }
+        /* --- Mobile Responsiveness Fix End --- */
+        
+        @media (min-width: 769px) {
+            #contact-list {
+                max-width: 350px;
+                min-width: 320px;
+                border-right: 1px solid var(--border-color);
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark-mode">
+
+    <div id="app-container" class="bg-bg-dark shadow-2xl rounded-xl md:w-[95vw] md:max-w-6xl w-full h-[100vh] md:h-[95vh] overflow-hidden flex flex-col transition-all duration-500">
+
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="p-8 h-full flex flex-col justify-center items-center text-center transition-opacity duration-500 absolute w-full h-full z-30 bg-gray-900 overflow-auto" style="background: radial-gradient(circle at top left, rgba(63, 94, 251, 0.1) 0%, rgba(252, 70, 107, 0.1) 100%), var(--bg-dark);">
+            <div class="p-12 rounded-[2rem] max-w-lg w-full bg-bg-medium/90 shadow-2xl border border-indigo-500/30">
+                <div class="mb-8">
+                    <i data-lucide="message-circle-code" class="w-20 h-20 mx-auto text-indigo-500 mb-4 animate-[bounce_3s_infinite] drop-shadow-lg"></i>
+                    <h1 class="text-4xl md:text-5xl font-extrabold text-white">
+                        <span class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-blue-400">
+                            ChatSpace
+                        </span>
+                    </h1>
+                    <p data-lang="app_subtitle" class="text-sm text-gray-500 mt-2">Real-Time Messenger</p>
+                </div>
+                
+                <p data-lang="welcome_prompt" class="text-lg mb-8 text-gray-300">Enter your name to start chatting.</p>
+                <div class="w-full">
+                    <input type="text" id="user-name-input" data-lang-placeholder="name_placeholder" placeholder="Enter your name" class="w-full p-4 mb-6 rounded-xl bg-gray-700/50 border border-indigo-500/50 focus:ring-blue-400 focus:border-blue-400 text-white placeholder-gray-400 transition-all shadow-xl" maxlength="20">
+                    <button onclick="saveUserName()" class="w-full p-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 transition-all font-bold text-white text-lg shadow-2xl shadow-indigo-500/70 transform hover:scale-[1.01] active:scale-98 flex items-center justify-center">
+                        <i data-lucide="arrow-right" class="w-6 h-6 mr-3 inline-block"></i> <span data-lang="start_chatting_btn">Start Chatting</span>
+                    </button>
+                </div>
+                <p id="loading-message" class="mt-8 text-indigo-400 flex items-center justify-center transition-opacity duration-300">
+                    <i data-lucide="loader-circle" class="w-5 h-5 animate-spin mr-2 inline"></i>
+                    <span data-lang="loading_app">Loading application...</span>
+                </p>
+                <p id="error-display" class="mt-4 text-red-400 text-sm hidden"></p>
+            </div>
+        </div>
+
+        <!-- Main Screen -->
+        <div id="main-screen" class="hidden flex-1 flex transition-opacity duration-500 w-full h-full">
+            
+            <!-- Contact List Panel -->
+            <div id="contact-list" class="flex flex-col bg-bg-dark h-full w-full md:w-auto">
+                <header class="p-4 flex justify-between items-center bg-bg-medium shadow-xl border-b border-border-color sticky top-0 z-10">
+                    <h2 id="current-user-name" class="text-2xl font-bold text-indigo-400 truncate">User</h2>
+                    <div class="flex items-center space-x-2">
+                        <!-- Theme Toggle Button -->
+                        <button onclick="toggleTheme()" id="theme-toggle" class="text-gray-300 hover:text-accent-color p-3 rounded-full hover:bg-bg-light transition-colors transform active:scale-95" data-lang-title="toggle_theme_title" title="Toggle Theme">
+                            <i data-lucide="sun-moon" class="w-6 h-6"></i>
+                        </button>
+
+                        <!-- Menu -->
+                        <div class="relative" id="menu-container">
+                            <button onclick="toggleMenu()" class="text-gray-300 hover:text-accent-color p-3 rounded-full hover:bg-bg-light transition-colors transform active:scale-95" data-lang-title="menu_title" title="Menu">
+                                <i data-lucide="more-vertical" class="w-6 h-6"></i>
+                            </button>
+                            
+                            <div id="kebab-menu" class="absolute right-0 mt-3 w-56 bg-bg-medium rounded-xl shadow-2xl z-20 hidden opacity-0 transition-all duration-300 transform scale-90 origin-top-right overflow-hidden border border-border-color">
+                                <button onclick="changeNameModal()" class="w-full text-left px-4 py-3 text-sm text-text-color hover:bg-bg-light flex items-center transition-colors" data-lang="change_name_option">
+                                    <i data-lucide="user" class="w-4 h-4 mr-3 text-accent-color"></i> Change Name
+                                </button>
+                                <button onclick="showEnterIdModal()" class="w-full text-left px-4 py-3 text-sm text-text-color hover:bg-bg-light flex items-center transition-colors" data-lang="new_chat_option">
+                                    <i data-lucide="send" class="w-4 h-4 mr-3 text-accent-color"></i> New Chat
+                                </button>
+                                <button onclick="copyUserId()" class="w-full text-left px-4 py-3 text-sm text-text-color hover:bg-bg-light flex items-center transition-colors" data-lang="copy_id_option">
+                                    <i data-lucide="copy" class="w-4 h-4 mr-3 text-accent-color"></i> Copy My ID
+                                </button>
+                                 <button onclick="toggleLanguage()" class="w-full text-left px-4 py-3 text-sm text-text-color hover:bg-bg-light flex items-center transition-colors" data-lang="change_language_option">
+                                    <i data-lucide="languages" class="w-4 h-4 mr-3 text-accent-color"></i> Change Language
+                                </button>
+                                <div class="p-3 border-t border-border-color bg-bg-medium/50">
+                                    <p class="text-xs text-indigo-400 font-semibold mb-1" data-lang="your_id_label">Your ID (Share):</p>
+                                    <p id="my-user-id-display" class="text-xs text-gray-400 font-mono break-all p-1 bg-gray-900/50 rounded"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                
+                <div id="contact-list-container" class="flex-1 overflow-y-auto contact-list-container">
+                    <button onclick="showEnterIdModal()" class="w-full p-4 text-left bg-accent-color hover:bg-blue-600 transition-all font-semibold text-white shadow-md flex items-center justify-center border-b border-indigo-500/50 transform active:scale-99">
+                         <i data-lucide="plus-circle" class="w-5 h-5 mr-2"></i> <span data-lang="new_chat_btn">Start a New Chat</span>
+                    </button>
+                    
+                    <div id="chat-list-items">
+                        <!-- Contact items will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Window Panel -->
+            <div id="chat-window" class="flex flex-col flex-1 h-full bg-bg-medium">
+                
+                <header id="chat-header" class="p-4 bg-bg-medium shadow-xl flex items-center justify-between transition-opacity duration-300 hidden border-b border-border-color sticky top-0 z-10">
+                    <div class="flex items-center min-w-0">
+                        <button onclick="closeChat()" class="md:hidden text-gray-300 hover:text-indigo-400 p-2 rounded-full hover:bg-bg-light transition-colors mr-2 transform active:scale-95" data-lang-title="close_chat_title" title="Close">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div class="min-w-0 flex-1">
+                             <h3 id="chat-contact-name" class="text-2xl font-bold text-text-color truncate">Contact</h3>
+                             <div class="flex items-center space-x-2">
+                                <p id="chat-contact-id" class="text-xs text-gray-500 truncate mt-0.5">ID</p>
+                                <div id="contact-status" class="text-xs font-semibold mt-0.5 flex items-center">
+                                    <!-- Online/Last seen status here -->
+                                </div>
+                             </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <p id="typing-alert" class="text-sm text-accent-color font-semibold transition-opacity duration-500 opacity-0 ml-4" data-lang="typing_alert">typing...</p>
+                        <button onclick="startVoiceCall()" class="text-gray-300 hover:text-accent-color p-3 rounded-full hover:bg-bg-light transition-colors transform active:scale-95" title="Voice Call">
+                            <i data-lucide="phone" class="w-6 h-6"></i>
+                        </button>
+                        <button onclick="startVideoCall()" class="text-gray-300 hover:text-accent-color p-3 rounded-full hover:bg-bg-light transition-colors transform active:scale-95" title="Video Call">
+                            <i data-lucide="video" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                </header>
+
+                
+                <div id="chat-placeholder" class="flex-1 flex flex-col justify-center items-center text-center p-8 transition-opacity duration-500">
+                    <i data-lucide="message-square-text" class="w-20 h-20 text-indigo-500 mb-8 animate-bounce-slow"></i>
+                    <p class="text-gray-400 text-xl font-medium" data-lang="chat_placeholder">Select a chat from the left or start a new one.</p>
+                </div>
+
+                
+                <div id="chat-area" class="flex-1 p-6 overflow-y-auto space-y-4 chat-area hidden transition-opacity duration-500" onscroll="handleChatScroll()">
+                    <!-- Messages and date headers will be injected here -->
+                </div>
+
+                
+                <footer id="chat-footer" class="p-4 bg-bg-medium shadow-inner border-t border-border-color hidden transition-opacity duration-300 sticky bottom-0 z-10">
+                    <div class="flex items-center space-x-3">
+                         <button onclick="showAttachmentModal()" class="bg-gray-600 hover:bg-gray-500 p-3 rounded-full text-white transition-all shadow-lg flex items-center justify-center transform active:scale-95" data-lang-title="attach_file_title" title="Attach File">
+                            <i data-lucide="paperclip" class="w-5 h-5"></i>
+                        </button>
+                        <input type="text" id="message-input" data-lang-placeholder="type_message_placeholder" placeholder="Type a message..." class="flex-1 p-3 rounded-full bg-input-bg border-2 border-border-color focus:ring-primary-color focus:border-primary-color text-text-color placeholder-gray-500 transition-all shadow-lg focus:shadow-xl" oninput="handleTypingStatus(event)" onkeyup="handleSendOnEnter(event)">
+                        
+                        <button onclick="sendMessage()" class="bg-primary-color hover:bg-indigo-700 p-3 rounded-full text-white transition-all shadow-xl shadow-primary-color/50 flex items-center justify-center transform active:scale-95" data-lang-title="send_message_title" title="Send Message">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+        
+        <!-- Modals -->
+        <div id="enter-id-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-80 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-8 rounded-2xl shadow-2xl w-full max-w-md transform scale-90 transition-transform duration-300 border border-border-color">
+                <h3 class="text-2xl font-bold mb-4 text-indigo-400" data-lang="new_chat_modal_title">Start a New Chat</h3>
+                <p class="text-gray-300 mb-6" data-lang="new_chat_modal_prompt">Enter your friend's ID below (e.g., `fb0f64c1-90a6-4...`).</p>
+                <input type="text" id="contact-id-input" data-lang-placeholder="friend_id_placeholder" placeholder="Friend's ID" class="w-full p-3 mb-6 rounded-xl bg-input-bg border-2 border-border-color focus:ring-accent-color focus:border-accent-color text-text-color placeholder-gray-500">
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideModal('enter-id-modal')" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98" data-lang="cancel_btn">Cancel</button>
+                    <button onclick="startNewChat()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors text-white font-semibold transform active:scale-98" data-lang="start_chat_btn">Start Chat</button>
+                </div>
+                <p id="id-error-message" class="text-red-400 mt-3 text-sm hidden"></p>
+            </div>
+        </div>
+
+        <div id="change-name-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-80 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-8 rounded-2xl shadow-2xl w-full max-w-md transform scale-90 transition-transform duration-300 border border-border-color">
+                <h3 class="text-2xl font-bold mb-4 text-indigo-400" data-lang="change_name_modal_title">Change Name</h3>
+                <input type="text" id="new-user-name-input" data-lang-placeholder="new_name_placeholder" placeholder="Enter new name" class="w-full p-3 mb-6 rounded-xl bg-input-bg border-2 border-border-color focus:ring-accent-color focus:border-accent-color text-text-color placeholder-gray-500" maxlength="20">
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideModal('change-name-modal')" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98" data-lang="cancel_btn">Cancel</button>
+                    <button onclick="confirmChangeName()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors text-white font-semibold transform active:scale-98" data-lang="confirm_change_btn">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="message-options-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-80 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-6 rounded-2xl shadow-2xl w-full max-w-xs transform scale-90 transition-transform duration-300 border border-border-color">
+                <h3 class="text-xl font-bold mb-4 text-indigo-400" data-lang="message_options_title">Message Options</h3>
+                <div id="options-list" class="space-y-2">
+                    <!-- Options here -->
+                </div>
+                <div class="flex justify-end mt-4">
+                     <button onclick="hideModal('message-options-modal')" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98" data-lang="close_btn">Close</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="attachment-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-80 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-8 rounded-2xl shadow-2xl w-full max-w-md transform scale-90 transition-transform duration-300 border border-border-color">
+                <h3 class="text-2xl font-bold mb-4 text-indigo-400" data-lang="attachment_modal_title">Send Attachment</h3>
+                <p class="text-gray-300 mb-6" data-lang="attachment_modal_prompt">Paste an Image URL or a Website Link below.</p>
+                <input type="text" id="attachment-url-input" data-lang-placeholder="url_placeholder" placeholder="https://..." class="w-full p-3 mb-6 rounded-xl bg-input-bg border-2 border-border-color focus:ring-accent-color focus:border-accent-color text-text-color placeholder-gray-500">
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideModal('attachment-modal')" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98" data-lang="cancel_btn">Cancel</button>
+                    <button onclick="sendAttachment()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors text-white font-semibold transform active:scale-98" data-lang="send_btn">Send</button>
+                </div>
+                <p id="attachment-error-message" class="text-red-400 mt-3 text-sm hidden"></p>
+            </div>
+        </div>
+
+        <!-- Incoming Call Modal -->
+        <div id="incoming-call-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-90 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-8 rounded-2xl shadow-2xl w-full max-w-md transform scale-90 transition-transform duration-300 border border-border-color text-center">
+                <div class="ringing mb-6">
+                    <i data-lucide="phone-incoming" class="w-20 h-20 mx-auto text-green-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 text-indigo-400">Incoming Call</h3>
+                <p class="text-gray-300 mb-2 text-lg" id="incoming-call-from"></p>
+                <p class="text-gray-400 mb-6 text-sm" id="incoming-call-type"></p>
+                <div class="flex justify-center space-x-4">
+                    <button onclick="rejectCall()" class="px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl transition-colors text-white transform active:scale-98 flex items-center">
+                        <i data-lucide="phone-off" class="w-5 h-5 mr-2"></i> Decline
+                    </button>
+                    <button onclick="acceptCall()" class="px-6 py-3 bg-green-600 hover:bg-green-700 rounded-xl transition-colors text-white font-semibold transform active:scale-98 flex items-center">
+                        <i data-lucide="phone" class="w-5 h-5 mr-2"></i> Accept
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Outgoing Call Modal -->
+        <div id="outgoing-call-modal" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-90 z-50 flex justify-center items-center hidden opacity-0 transition-opacity duration-300">
+            <div class="modal-content bg-bg-medium p-8 rounded-2xl shadow-2xl w-full max-w-md transform scale-90 transition-transform duration-300 border border-border-color text-center">
+                <div class="ringing mb-6">
+                    <i data-lucide="phone-outgoing" class="w-20 h-20 mx-auto text-blue-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 text-indigo-400">Calling...</h3>
+                <p class="text-gray-300 mb-2 text-lg" id="outgoing-call-to"></p>
+                <p class="text-gray-400 mb-6 text-sm" id="outgoing-call-type"></p>
+                <div class="flex justify-center">
+                    <button onclick="cancelCall()" class="px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl transition-colors text-white transform active:scale-98 flex items-center">
+                        <i data-lucide="phone-off" class="w-5 h-5 mr-2"></i> Cancel Call
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call Container -->
+        <div id="call-container" class="hidden fixed inset-0 bg-gray-900 z-50 flex flex-col justify-center items-center">
+            <div class="absolute top-4 left-4 text-white bg-black bg-opacity-50 p-3 rounded-lg">
+                <p id="call-status" class="text-sm">Connected</p>
+            </div>
+            <video id="remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
+            <video id="local-video" autoplay playsinline muted class="w-1/4 h-1/4 absolute bottom-4 right-4 rounded-lg border-2 border-white shadow-lg object-cover"></video>
+            <div class="absolute bottom-4 flex space-x-4">
+                <button onclick="toggleMute()" id="mute-btn" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98 flex items-center">
+                    <i data-lucide="mic" class="w-5 h-5 mr-2"></i> Mute
+                </button>
+                <button onclick="endCall()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-xl transition-colors text-white transform active:scale-98 flex items-center">
+                    <i data-lucide="phone-off" class="w-5 h-5 mr-2"></i> End Call
+                </button>
+                <button onclick="toggleVideo()" id="video-btn" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-xl transition-colors text-white transform active:scale-98 flex items-center">
+                    <i data-lucide="video" class="w-5 h-5 mr-2"></i> Video Off
+                </button>
+            </div>
+        </div>
+
+        <!-- Alert Box -->
+        <div id="alert-box" class="fixed top-4 right-4 bg-green-600 text-white p-4 rounded-xl shadow-2xl z-50 transition-all duration-500 opacity-0 transform translate-y-[-20px] hidden" role="alert">
+            <p id="alert-text" class="font-semibold"></p>
+        </div>
+
+    </div>
+
+    <!-- Firebase and Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp,
+            setDoc, updateDoc, doc, deleteDoc, getDoc, increment
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+
+        // ===========================================
+        // 1. FIREBASE CONFIG & INITIAL SETUP
+        // ===========================================
+        
+        const externalFirebaseConfig = {
+            apiKey: "AIzaSyAfAt8V4ziOmOeQcG2QW9hJwMLFdKIvBdE",
+            authDomain: "good-b6415.firebaseapp.com",
+            projectId: "good-b6415",
+            storageBucket: "good-b6415.firebasestorage.app",
+            messagingSenderId: "107886945177",
+            appId: "1:107886945177:web:bdbfa9814bbe64cc8be908",
+            measurementId: "G-G4K1C5CNJR"
+        };
+        const externalAppId = externalFirebaseConfig.projectId || 'external-app-id-fallback';
+        
+        const isCanvasEnvironment = typeof __firebase_config !== 'undefined';
+        
+        const firebaseConfig = isCanvasEnvironment
+            ? (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : externalFirebaseConfig)
+            : externalFirebaseConfig; 
+            
+        const appId = isCanvasEnvironment
+            ? (typeof __app_id !== 'undefined' ? __app_id : 'default-chat-app-id')
+            : externalAppId;
+            
+        setLogLevel('Debug');
+        
+        // Global state variables
+        let app, auth, db;
+        let userId = null;
+        let currentContactId = null;
+        let currentChatRoomId = null;
+        let currentUserName = localStorage.getItem('real_time_user_name');
+        let isTyping = false;
+        let typingTimeout;
+        let presenceInterval;
+        let lastMessageDate = null;
+        
+        let unsubscribeMessages = () => {};
+        let unsubscribeContacts = () => {};
+        let unsubscribeTypingStatus = () => {};
+        let unsubscribeContactPresence = () => {};
+        let unsubscribeCallListener = () => {};
+        
+        // ===========================================
+        // 2. LANGUAGE & I18N
+        // ===========================================
+        
+        const translations = {
+            en: {
+                "app_subtitle": "Real-Time Messenger",
+                "welcome_prompt": "Enter your name to start chatting.",
+                "name_placeholder": "Enter your name",
+                "start_chatting_btn": "Start Chatting",
+                "loading_app": "Loading application...",
+                "toggle_theme_title": "Toggle Theme",
+                "menu_title": "Menu",
+                "change_name_option": "Change Name",
+                "new_chat_option": "New Chat",
+                "copy_id_option": "Copy My ID",
+                "change_language_option": "Change Language",
+                "your_id_label": "Your ID (Share):",
+                "new_chat_btn": "Start a New Chat",
+                "close_chat_title": "Close",
+                "typing_alert": "typing...",
+                "chat_placeholder": "Select a chat from the left or start a new one.",
+                "attach_file_title": "Attach File",
+                "type_message_placeholder": "Type a message...",
+                "send_message_title": "Send Message",
+                "new_chat_modal_title": "Start a New Chat",
+                "new_chat_modal_prompt": "Enter your friend's ID below (e.g., `fb0f64c1-90a6-4...`).",
+                "friend_id_placeholder": "Friend's ID",
+                "start_chat_btn": "Start Chat",
+                "cancel_btn": "Cancel",
+                "change_name_modal_title": "Change Name",
+                "new_name_placeholder": "Enter new name",
+                "confirm_change_btn": "Confirm",
+                "message_options_title": "Message Options",
+                "close_btn": "Close",
+                "attachment_modal_title": "Send Attachment",
+                "attachment_modal_prompt": "Paste an Image URL or a Website Link below.",
+                "url_placeholder": "https://...",
+                "send_btn": "Send",
+                "error_prefix": "Error: ",
+                "name_length_error": "Name must be at least 2 characters.",
+                "name_changed_success": "Name changed successfully!",
+                "id_copied_success": "ID copied successfully!",
+                "id_copy_failed": "Failed to copy ID.",
+                "invalid_id_error": "ID is too short or empty.",
+                "self_chat_error": "You cannot start a chat with yourself.",
+                "contact_load_failed": "Failed to load contacts.",
+                "message_load_failed": "Failed to load messages.",
+                "message_send_failed": "Failed to send message.",
+                "delete_for_everyone": "Delete for everyone",
+                "delete_confirm_title": "Confirm Deletion",
+                "delete_confirm_prompt": "Are you sure you want to delete this message for everyone?",
+                "delete_btn": "Delete",
+                "message_deleted_success": "Message deleted for everyone.",
+                "message_delete_failed": "Failed to delete message.",
+                "no_active_chats": "No active chats. Start a new one!",
+                "unknown_user": "Unknown User",
+                "no_messages_yet": "No messages yet",
+                "chat_started": "Chat Started",
+                "sent_an_image": "Sent an image",
+                "sent_a_link": "Sent a link",
+                "status_offline": "Offline",
+                "status_online": "Online",
+                "last_seen_prefix": "Last seen",
+                "ago_suffix": "ago",
+                "minutes_short": "m",
+                "hours_short": "h",
+                "days_short": "d",
+                "today": "Today",
+                "yesterday": "Yesterday",
+                "invalid_url": "Please enter a valid URL."
+            },
+            bn: {
+                "app_subtitle": "রিয়েল-টাইম মেসেঞ্জার",
+                "welcome_prompt": "চ্যাটিং শুরু করতে আপনার নাম লিখুন।",
+                "name_placeholder": "আপনার নাম লিখুন",
+                "start_chatting_btn": "চ্যাটিং শুরু করুন",
+                "loading_app": "অ্যাপ্লিকেশন লোড হচ্ছে...",
+                "toggle_theme_title": "থিম পরিবর্তন করুন",
+                "menu_title": "মেনু",
+                "change_name_option": "নাম পরিবর্তন করুন",
+                "new_chat_option": "নতুন চ্যাট",
+                "copy_id_option": "আমার আইডি কপি করুন",
+                "change_language_option": "ভাষা পরিবর্তন করুন",
+                "your_id_label": "আপনার আইডি (শেয়ার করুন):",
+                "new_chat_btn": "নতুন চ্যাট শুরু করুন",
+                "close_chat_title": "বন্ধ করুন",
+                "typing_alert": "লিখছে...",
+                "chat_placeholder": "বাম দিক থেকে একটি চ্যাট নির্বাচন করুন বা নতুন একটি শুরু করুন।",
+                "attach_file_title": "ফাইল সংযুক্ত করুন",
+                "type_message_placeholder": "একটি মেসেজ টাইপ করুন...",
+                "send_message_title": "মেসেজ পাঠান",
+                "new_chat_modal_title": "নতুন চ্যাট শুরু করুন",
+                "new_chat_modal_prompt": "নিচে আপনার বন্ধুর আইডি দিন (যেমন: `fb0f64c1-90a6-4...`)।",
+                "friend_id_placeholder": "বন্ধুর আইডি",
+                "start_chat_btn": "চ্যাট শুরু করুন",
+                "cancel_btn": "বাতিল করুন",
+                "change_name_modal_title": "নাম পরিবর্তন করুন",
+                "new_name_placeholder": "নতুন নাম লিখুন",
+                "confirm_change_btn": "নিশ্চিত করুন",
+                "message_options_title": "মেসেজ অপশন",
+                "close_btn": "বন্ধ করুন",
+                "attachment_modal_title": "অ্যাটাচমেন্ট পাঠান",
+                "attachment_modal_prompt": "নিচে একটি ছবির URL বা ওয়েবসাইটের লিঙ্ক পেস্ট করুন।",
+                "url_placeholder": "https://...",
+                "send_btn": "পাঠান",
+                "error_prefix": "ত্রুটি: ",
+                "name_length_error": "নাম কমপক্ষে ২ অক্ষরের হতে হবে।",
+                "name_changed_success": "নাম সফলভাবে পরিবর্তন করা হয়েছে!",
+                "id_copied_success": "আইডি সফলভাবে কপি করা হয়েছে!",
+                "id_copy_failed": "আইডি কপি করতে ব্যর্থ।",
+                "invalid_id_error": "আইডি খুব ছোট বা খালি।",
+                "self_chat_error": "নিজের সাথে চ্যাট শুরু করা যাবে না।",
+                "contact_load_failed": "যোগাযোগ লোড করতে ব্যর্থ।",
+                "message_load_failed": "মেসেজ লোড করতে ব্যর্থ।",
+                "message_send_failed": "মেসেজ পাঠাতে ব্যর্থ।",
+                "delete_for_everyone": "সবার জন্য মুছে ফেলুন",
+                "delete_confirm_title": "মুছে ফেলা নিশ্চিত করুন",
+                "delete_confirm_prompt": "আপনি কি নিশ্চিত যে সবার জন্য এই মেসেজটি মুছে ফেলতে চান?",
+                "delete_btn": "মুছে ফেলুন",
+                "message_deleted_success": "সবার জন্য মেসেজ মুছে ফেলা হয়েছে।",
+                "message_delete_failed": "মেসেজ মোছতে ব্যর্থ।",
+                "no_active_chats": "কোনো সক্রিয় চ্যাট নেই। নতুন একটি শুরু করুন!",
+                "unknown_user": "অজানা ব্যবহারকারী",
+                "no_messages_yet": "এখনও কোনো মেসেজ নেই",
+                "chat_started": "চ্যাট শুরু হয়েছে",
+                "sent_an_image": "একটি ছবি পাঠিয়েছে",
+                "sent_a_link": "একটি লিঙ্ক পাঠিয়েছে",
+                "status_offline": "অফলাইন",
+                "status_online": "অনলাইন",
+                "last_seen_prefix": "শেষ দেখা",
+                "ago_suffix": "আগে",
+                "minutes_short": "মি",
+                "hours_short": "ঘ",
+                "days_short": "দি",
+                "today": "আজ",
+                "yesterday": "গতকাল",
+                "invalid_url": "অনুগ্রহ করে একটি বৈধ URL লিখুন।"
+            }
+        };
+
+        let currentLang = localStorage.getItem('chat_language') || 'en';
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('chat_language', lang);
+            document.querySelectorAll('[data-lang]').forEach(el => {
+                const key = el.getAttribute('data-lang');
+                if (translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            document.querySelectorAll('[data-lang-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-lang-placeholder');
+                 if (translations[lang][key]) {
+                    el.placeholder = translations[lang][key];
+                }
+            });
+             document.querySelectorAll('[data-lang-title]').forEach(el => {
+                const key = el.getAttribute('data-lang-title');
+                 if (translations[lang][key]) {
+                    el.title = translations[lang][key];
+                }
+            });
+        }
+        
+        window.toggleLanguage = function() {
+            const newLang = currentLang === 'en' ? 'bn' : 'en';
+            setLanguage(newLang);
+            toggleMenu();
+        }
+
+        function T(key) {
+            return translations[currentLang][key] || key;
+        }
+
+        // ===========================================
+        // 3. CORE UTILITY FUNCTIONS
+        // ===========================================
+        
+        function getProfileDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', uid);
+        }
+        
+        function getPresenceDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'presence', uid);
+        }
+
+        function getContactDocRef(targetId) {
+             return doc(db, 'artifacts', appId, 'users', userId, 'contacts', targetId);
+        }
+
+        function getChatRoomId(id1, id2) {
+            return [id1, id2].sort().join('_');
+        }
+
+        // ===========================================
+        // 4. FIREBASE INITIALIZATION & AUTHENTICATION
+        // ===========================================
+        
+        function displayError(message) {
+            document.getElementById('loading-message').classList.add('hidden');
+            const errorDisplay = document.getElementById('error-display');
+            errorDisplay.textContent = T('error_prefix') + message;
+            errorDisplay.classList.remove('hidden');
+            console.error("Application Error:", message);
+        }
+
+        async function initFirebase() {
+            if (!firebaseConfig || !firebaseConfig.apiKey) {
+                displayError("Firebase configuration not found.");
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+                if (initialAuthToken) {
+                     await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                     await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('loading-message').classList.add('hidden');
+                        
+                        const storedTheme = localStorage.getItem('chat_theme') || 'dark';
+                        document.body.classList.add(storedTheme === 'light' ? 'light-mode' : 'dark-mode');
+                        updateThemeIcon(storedTheme);
+
+                        if (!currentUserName) {
+                            showWelcomeScreen();
+                        } else {
+                            showMainApp(currentUserName);
+                            startPresenceTracker(); 
+                        }
+                    }
+                }, (error) => {
+                    displayError("Auth state monitoring failed: " + error.message);
+                });
+
+            } catch (error) {
+                displayError("Failed to load Firebase: " + error.message);
+            }
+        }
+        
+        // ===========================================
+        // 5. PRESENCE (ONLINE STATUS) LOGIC
+        // ===========================================
+        
+        function startPresenceTracker() {
+            if (presenceInterval) clearInterval(presenceInterval);
+            
+            const update = () => {
+                if (userId) {
+                    setDoc(getPresenceDocRef(userId), { 
+                        last_active: serverTimestamp(),
+                        name: currentUserName,
+                        isOnline: true
+                    }, { merge: true }).catch(e => console.error("Presence update failed:", e));
+                }
+            };
+
+            update();
+            presenceInterval = setInterval(update, 10000);
+            window.addEventListener('focus', update);
+        }
+
+        function setupPresenceListener(contactId) {
+            unsubscribeContactPresence();
+            const contactStatusElement = document.getElementById('contact-status');
+
+            unsubscribeContactPresence = onSnapshot(getPresenceDocRef(contactId), (docSnap) => {
+                if (docSnap.exists() && docSnap.data().last_active) {
+                    const data = docSnap.data();
+                    const statusText = timeAgo(data.last_active);
+                    
+                    contactStatusElement.innerHTML = `
+                        <span class="text-xs ${statusText === T('status_online') ? 'text-green-400' : 'text-gray-500'}">
+                            ${statusText}
+                        </span>
+                        ${statusText === T('status_online') ? '<div class="online-dot ml-1"></div>' : ''}
+                    `;
+                } else {
+                     contactStatusElement.innerHTML = `<span class="text-xs text-gray-500">${T('status_offline')}</span>`;
+                }
+                
+            }, (error) => {
+                console.error("Presence listener error:", error);
+            });
+        }
+
+        function timeAgo(timestamp) {
+            if (!timestamp) return T('status_offline');
+            const seconds = Math.floor((new Date() - timestamp.toDate()) / 1000);
+            
+            if (seconds < 60) return T('status_online');
+            
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${T('last_seen_prefix')} ${minutes}${T('minutes_short')} ${T('ago_suffix')}`;
+            
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${T('last_seen_prefix')} ${hours}${T('hours_short')} ${T('ago_suffix')}`;
+
+            const days = Math.floor(hours / 24);
+            return `${T('last_seen_prefix')} ${days}${T('days_short')} ${T('ago_suffix')}`;
+        }
+        
+        // ===========================================
+        // 6. USER PROFILE & NAME RESOLUTION
+        // ===========================================
+
+        async function savePublicName(name) {
+            if (!userId) return;
+            try {
+                await setDoc(getProfileDocRef(userId), { name: name, lastUpdated: serverTimestamp() }, { merge: true });
+                await setDoc(getPresenceDocRef(userId), { name: name }, { merge: true });
+            } catch (e) {
+                console.error("Public profile update failed:", e);
+            }
+        }
+
+        async function getFriendName(friendId) {
+            try {
+                const docSnap = await getDoc(getProfileDocRef(friendId));
+                if (docSnap.exists() && docSnap.data().name) {
+                    return docSnap.data().name;
+                }
+                return `${T('unknown_user')} (${friendId.substring(0, 4)}...)`; 
+            } catch (e) {
+                console.error("Failed to get friend's name:", e);
+                return `${T('unknown_user')} (${friendId.substring(0, 4)}...)`; 
+            }
+        }
+        
+        // ===========================================
+        // 7. UI, THEME, MODAL, MENU MANAGEMENT
+        // ===========================================
+        
+        window.toggleTheme = function() {
+            const isLight = document.body.classList.toggle('light-mode');
+            const theme = isLight ? 'light' : 'dark';
+            document.body.classList.remove(isLight ? 'dark-mode' : 'light-mode');
+            localStorage.setItem('chat_theme', theme);
+            updateThemeIcon(theme);
+        }
+
+        function updateThemeIcon(theme) {
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            if (themeToggleBtn) {
+                const existingIcon = themeToggleBtn.querySelector('i') || themeToggleBtn.querySelector('svg');
+                if (existingIcon) {
+                    existingIcon.remove();
+                }
+
+                const newIcon = document.createElement('i');
+                newIcon.setAttribute('data-lucide', theme === 'light' ? 'sun' : 'moon');
+                newIcon.className = 'w-6 h-6';
+                themeToggleBtn.appendChild(newIcon);
+
+                lucide.createIcons();
+            }
+        }
+
+        function showWelcomeScreen() {
+            document.getElementById('welcome-screen').classList.remove('hidden');
+            document.getElementById('main-screen').classList.add('hidden');
+        }
+
+        async function showMainApp(name) {
+            currentUserName = name;
+            localStorage.setItem('real_time_user_name', name);
+            await savePublicName(name); 
+            document.getElementById('current-user-name').textContent = name;
+            document.getElementById('my-user-id-display').textContent = userId;
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            setupContactListener();
+            startPresenceTracker();
+            setupGlobalCallListener();
+        }
+
+        window.saveUserName = function() {
+            const nameInput = document.getElementById('user-name-input');
+            const name = nameInput.value.trim();
+            if (name.length < 2) {
+                nameInput.classList.add('border-red-500');
+                showAlert(T('name_length_error'), 'red');
+                return;
+            }
+            nameInput.classList.remove('border-red-500');
+            showMainApp(name);
+        }
+
+        window.confirmChangeName = async function() {
+            const newName = document.getElementById('new-user-name-input').value.trim();
+            if (newName.length < 2) {
+                showAlert(T('name_length_error'), 'red');
+                return;
+            }
+            currentUserName = newName;
+            await savePublicName(newName); 
+            showMainApp(newName); 
+            hideModal('change-name-modal');
+            showAlert(T('name_changed_success'));
+        }
+
+        window.showAlert = function(message, type = 'green') {
+            const alertBox = document.getElementById('alert-box');
+            const alertText = document.getElementById('alert-text');
+            alertText.textContent = message;
+            alertBox.className = `fixed top-4 right-4 text-white p-4 rounded-xl shadow-2xl z-50 transition-all duration-500 transform`;
+            alertBox.classList.remove('bg-green-600', 'bg-red-600', 'translate-y-[-20px]', 'hidden', 'opacity-0');
+            alertBox.classList.add(type === 'green' ? 'bg-green-600' : 'bg-red-600', 'opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                alertBox.classList.remove('opacity-100', 'translate-y-0');
+                alertBox.classList.add('opacity-0', 'translate-y-[-20px]');
+                setTimeout(() => alertBox.classList.add('hidden'), 500);
+            }, 3000);
+        }
+
+        window.toggleMenu = function() {
+            const menu = document.getElementById('kebab-menu');
+            const isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                menu.classList.remove('hidden', 'opacity-0', 'scale-90');
+                menu.classList.add('opacity-100', 'scale-100');
+            } else {
+                menu.classList.remove('opacity-100', 'scale-100');
+                menu.classList.add('opacity-0', 'scale-90');
+                setTimeout(() => menu.classList.add('hidden'), 300);
+            }
+        }
+
+        window.copyUserId = function() {
+            if (userId) {
+                const tempInput = document.createElement('input');
+                tempInput.value = userId;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showAlert(T('id_copied_success'));
+                } catch (err) {
+                    showAlert(T('id_copy_failed'), 'red');
+                }
+                document.body.removeChild(tempInput);
+            }
+            toggleMenu();
+        }
+        
+        window.showModal = function(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            void modal.offsetWidth; 
+            modal.classList.remove('opacity-0');
+            modal.querySelector('.modal-content').classList.remove('scale-90');
+        }
+
+        window.hideModal = function(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('opacity-0');
+            modal.querySelector('.modal-content').classList.add('scale-90');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+        
+        window.showEnterIdModal = function() {
+            document.getElementById('contact-id-input').value = '';
+            document.getElementById('id-error-message').classList.add('hidden');
+            if(!document.getElementById('kebab-menu').classList.contains('hidden')) toggleMenu(); 
+            showModal('enter-id-modal');
+        }
+
+        window.changeNameModal = function() {
+            document.getElementById('new-user-name-input').value = currentUserName;
+            if(!document.getElementById('kebab-menu').classList.contains('hidden')) toggleMenu();
+            showModal('change-name-modal');
+        }
+
+        window.showAttachmentModal = function() {
+            document.getElementById('attachment-url-input').value = '';
+            document.getElementById('attachment-error-message').classList.add('hidden');
+            showModal('attachment-modal');
+        }
+
+        // ===========================================
+        // 8. CHAT & CONTACT MANAGEMENT LOGIC
+        // ===========================================
+
+        function setupContactListener() {
+            unsubscribeContacts();
+            
+            if (!userId) {
+                console.error("User ID not available for contact listener");
+                return;
+            }
+            
+            try {
+                const contactsCollectionRef = collection(db, 'artifacts', appId, 'users', userId, 'contacts');
+                const q = query(contactsCollectionRef, orderBy('lastMessageTime', 'desc'));
+                
+                unsubscribeContacts = onSnapshot(q, async (snapshot) => {
+                    const contactListContainer = document.getElementById('chat-list-items');
+                    contactListContainer.innerHTML = '';
+                    
+                    if (snapshot.empty) {
+                        contactListContainer.innerHTML = `<p class="p-4 text-gray-500 text-center text-sm">${T('no_active_chats')}</p>`;
+                    }
+                    
+                    for (const doc of snapshot.docs) {
+                        const contactId = doc.id;
+                        const contactData = doc.data();
+                        const friendName = await getFriendName(contactId);
+                        renderContactItem(contactId, { ...contactData, name: friendName });
+                    }
+                }, (error) => {
+                    console.error("Contact listener error:", error);
+                    showAlert(T('contact_load_failed'), 'red');
+                });
+            } catch (error) {
+                console.error("Error setting up contact listener:", error);
+                showAlert("Failed to load contacts", 'red');
+            }
+        }
+        
+        function renderContactItem(contactId, contactData) {
+            const contactListContainer = document.getElementById('chat-list-items');
+            
+            let lastMessageTime = '';
+            if (contactData.lastMessageTime?.seconds) {
+                lastMessageTime = new Date(contactData.lastMessageTime.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); 
+            }
+
+            const item = document.createElement('div');
+            item.id = `contact-${contactId}`;
+            item.className = `p-4 flex items-start border-b border-border-color cursor-pointer hover:bg-bg-light transition-all duration-200 ${contactId === currentContactId ? 'contact-item-active' : ''}`;
+            item.setAttribute('onclick', `openChat('${contactId}', '${contactData.name.replace(/'/g, "\\'")}')`);
+            item.innerHTML = `
+                <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-start">
+                        <h4 class="text-text-color font-semibold truncate flex items-center">
+                            <span class="truncate">${contactData.name}</span>
+                        </h4>
+                        <span class="text-xs text-gray-400 ml-2 flex-shrink-0">${lastMessageTime}</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                        <p class="text-sm text-gray-400 truncate">${contactData.lastMessage || T('no_messages_yet')}</p>
+                        ${contactData.unreadCount > 0 ? `<span class="ml-3 px-2 py-0.5 text-xs font-bold text-white bg-red-500 rounded-full flex-shrink-0">${contactData.unreadCount}</span>` : ''}
+                    </div>
+                </div>
+            `;
+            contactListContainer.appendChild(item);
+        }
+
+        window.startNewChat = async function() {
+            const friendId = document.getElementById('contact-id-input').value.trim();
+            const errorMsg = document.getElementById('id-error-message');
+
+            if (!friendId || friendId.length < 10) {
+                errorMsg.textContent = T('invalid_id_error');
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            if (friendId === userId) {
+                errorMsg.textContent = T('self_chat_error');
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            
+            const friendName = await getFriendName(friendId);
+            await addContact(friendId, friendName, T('chat_started')); 
+            openChat(friendId, friendName);
+            hideModal('enter-id-modal');
+        }
+
+        async function addContact(contactId, contactName, lastMessage = '', lastMessageTime = serverTimestamp(), unreadCount = 0) {
+             try {
+                await setDoc(getContactDocRef(contactId), {
+                    name: contactName, id: contactId, lastMessage: lastMessage,
+                    lastMessageTime: lastMessageTime, unreadCount: unreadCount 
+                }, { merge: true });
+             } catch (e) { console.error("Contact add/update error:", e); }
+        }
+
+        window.openChat = async function(contactId, contactName) {
+            if (!contactId) {
+                showAlert("Please select a chat first", "red");
+                return;
+            }
+            
+            unsubscribeMessages(); unsubscribeTypingStatus(); unsubscribeContactPresence();
+            lastMessageDate = null;
+
+            if (currentContactId) {
+                document.getElementById(`contact-${currentContactId}`)?.classList.remove('contact-item-active');
+                localStorage.setItem(`draft_${currentContactId}`, document.getElementById('message-input').value.trim());
+            }
+            currentContactId = contactId;
+            document.getElementById(`contact-${currentContactId}`)?.classList.add('contact-item-active');
+            currentChatRoomId = getChatRoomId(userId, contactId);
+
+            document.getElementById('chat-placeholder').classList.add('hidden');
+            document.getElementById('chat-header').classList.remove('hidden');
+            document.getElementById('chat-footer').classList.remove('hidden');
+            document.getElementById('chat-area').classList.remove('hidden');
+            document.getElementById('chat-contact-name').textContent = contactName;
+            document.getElementById('chat-contact-id').textContent = contactId;
+            document.getElementById('chat-area').innerHTML = ''; 
+            document.getElementById('chat-window').classList.add('active');
+            
+            document.getElementById('message-input').value = localStorage.getItem(`draft_${currentContactId}`) || '';
+
+            setupMessageListener(currentChatRoomId);
+            setupTypingStatusListener(currentChatRoomId);
+            setupPresenceListener(currentContactId);
+            await resetUnreadCount(currentContactId);
+        }
+        
+        window.closeChat = function() {
+            document.getElementById('chat-window').classList.remove('active');
+            if (currentContactId) {
+                document.getElementById(`contact-${currentContactId}`)?.classList.remove('contact-item-active');
+                localStorage.setItem(`draft_${currentContactId}`, document.getElementById('message-input').value.trim());
+            }
+            currentContactId = null; currentChatRoomId = null;
+            unsubscribeMessages(); unsubscribeTypingStatus(); unsubscribeContactPresence();
+            document.getElementById('chat-placeholder').classList.remove('hidden');
+            document.getElementById('chat-header').classList.add('hidden');
+            document.getElementById('chat-footer').classList.add('hidden');
+            document.getElementById('chat-area').classList.add('hidden');
+            setupContactListener(); 
+        }
+
+        async function resetUnreadCount(contactId) {
+             try {
+                await updateDoc(getContactDocRef(contactId), { unreadCount: 0 });
+             } catch (e) { console.error("Failed to reset unread count:", e); }
+        }
+        
+        // ===========================================
+        // 9. MESSAGING LOGIC (SEND, DISPLAY, DELETE)
+        // ===========================================
+        
+        window.handleSendOnEnter = function(event) {
+             if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function getTypingStatusDocRef(chatRoomId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'typing_status', chatRoomId);
+        }
+
+        window.handleTypingStatus = function(event) {
+            if (!currentChatRoomId) return;
+            const messageText = event.target.value;
+            localStorage.setItem(`draft_${currentContactId}`, messageText);
+            
+            if (messageText.length > 0 && !isTyping) {
+                isTyping = true;
+                setDoc(getTypingStatusDocRef(currentChatRoomId), { [userId]: currentUserName }, { merge: true });
+            }
+            
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                if (isTyping) {
+                     isTyping = false;
+                     setDoc(getTypingStatusDocRef(currentChatRoomId), { [userId]: null }, { merge: true });
+                }
+            }, 3000); 
+        }
+
+        function setupTypingStatusListener(chatRoomId) {
+            const typingAlertElement = document.getElementById('typing-alert');
+            unsubscribeTypingStatus = onSnapshot(getTypingStatusDocRef(chatRoomId), (docSnap) => {
+                const data = docSnap.data() || {};
+                const typingUsers = Object.keys(data).filter(id => id !== userId && data[id]);
+                if (typingUsers.length > 0) {
+                    typingAlertElement.textContent = `${data[typingUsers[0]]} ${T('typing_alert')}`;
+                    typingAlertElement.classList.add('opacity-100');
+                } else {
+                    typingAlertElement.classList.remove('opacity-100');
+                }
+            });
+        }
+        
+        function setupMessageListener(chatRoomId) {
+            const messagesCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages', chatRoomId, 'messages');
+            const q = query(messagesCollectionRef, orderBy('timestamp', 'asc'), limit(100));
+            
+            unsubscribeMessages = onSnapshot(q, (snapshot) => {
+                const chatArea = document.getElementById('chat-area');
+                const isScrolledToBottom = chatArea.scrollHeight - chatArea.clientHeight <= chatArea.scrollTop + 50;
+
+                chatArea.innerHTML = '';
+                lastMessageDate = null;
+                
+                snapshot.forEach((docSnap) => {
+                    const messageData = { ...docSnap.data(), id: docSnap.id };
+                    if (messageData.timestamp) {
+                        const date = messageData.timestamp.toDate();
+                        const messageDateString = date.toLocaleDateString();
+                        if (messageDateString !== lastMessageDate) {
+                            chatArea.appendChild(createDateHeader(date));
+                            lastMessageDate = messageDateString;
+                        }
+                    }
+                    chatArea.appendChild(createMessageElement(messageData));
+                });
+
+                if (isScrolledToBottom || snapshot.docChanges().some(change => change.type === 'added')) {
+                     chatArea.scrollTop = chatArea.scrollHeight;
+                }
+
+            }, (error) => {
+                showAlert(T('message_load_failed'), 'red');
+            });
+        }
+
+        function createDateHeader(date) {
+            const header = document.createElement('div');
+            header.className = 'text-center my-4 sticky top-0 z-5';
+            let dateText;
+            const today = new Date().toLocaleDateString();
+            const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+            if (date.toLocaleDateString() === today) dateText = T('today');
+            else if (date.toLocaleDateString() === yesterday.toLocaleDateString()) dateText = T('yesterday');
+            else dateText = date.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+            header.innerHTML = `<span class="inline-block px-3 py-1 text-xs font-medium rounded-full text-gray-400 bg-bg-light/80 shadow-md">${dateText}</span>`;
+            return header;
+        }
+
+        function createMessageElement(data) {
+            const isMyMessage = data.senderId === userId;
+            const time = data.timestamp ? new Date(data.timestamp.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex ${isMyMessage ? 'justify-end' : 'justify-start'} animate-fade-in`; 
+            msgDiv.id = `msg-${data.id}`; 
+
+            let contentHTML;
+            switch(data.type) {
+                case 'image':
+                    contentHTML = `<img src="${data.content}" alt="Image attachment" class="image-attachment" onclick="window.open('${data.content}', '_blank')">`;
+                    break;
+                case 'link':
+                    contentHTML = `<a href="${data.content}" target="_blank" rel="noopener noreferrer" class="link-preview">
+                        <span class="link-url">${data.content}</span>
+                        <span class="link-text">Visit Link</span>
+                    </a>`;
+                    break;
+                default:
+                    contentHTML = `<div class="text-base">${data.content.replace(/\n/g, '<br>')}</div>`;
+            }
+            
+            let senderNameDisplay = (!isMyMessage) ? `<p class="text-xs font-medium text-accent-color/90 mb-1">${data.senderName}</p>` : '';
+
+            const messageBubble = document.createElement('div');
+            messageBubble.className = `message-bubble ${isMyMessage ? 'my-message' : 'other-message'}`;
+            messageBubble.innerHTML = `${senderNameDisplay}${contentHTML}<div class="flex items-center justify-end mt-1"><span class="message-time text-xs opacity-70">${time}</span></div>`;
+
+            msgDiv.appendChild(messageBubble);
+            return msgDiv;
+        }
+
+        window.sendMessage = async function() {
+            const messageInput = document.getElementById('message-input');
+            const messageText = messageInput.value.trim();
+            if (!messageText || !currentChatRoomId || !currentContactId) return; 
+
+            clearTimeout(typingTimeout); isTyping = false;
+            setDoc(getTypingStatusDocRef(currentChatRoomId), { [userId]: null }, { merge: true });
+            
+            const payload = {
+                senderId: userId, timestamp: serverTimestamp(), content: messageText,
+                senderName: currentUserName, type: 'text', status: 'delivered'
+            };
+            
+            try {
+                const messagesCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages', currentChatRoomId, 'messages');
+                await addDoc(messagesCollectionRef, payload);
+                messageInput.value = '';
+                localStorage.removeItem(`draft_${currentContactId}`);
+            } catch (e) {
+                console.error("Message send error:", e);
+                showAlert(T('message_send_failed'), 'red');
+            }
+        }
+
+        window.sendAttachment = async function() {
+            const urlInput = document.getElementById('attachment-url-input');
+            const url = urlInput.value.trim();
+            const errorMsg = document.getElementById('attachment-error-message');
+
+            if (!url || !URL.canParse(url)) {
+                 errorMsg.textContent = T('invalid_url');
+                 errorMsg.classList.remove('hidden');
+                 return;
+            }
+            errorMsg.classList.add('hidden');
+            
+            const imageExtensions = /\.(jpeg|jpg|gif|png|webp|svg)$/i;
+            const type = imageExtensions.test(url) ? 'image' : 'link';
+
+            const payload = {
+                senderId: userId, timestamp: serverTimestamp(), content: url,
+                senderName: currentUserName, type: type, status: 'delivered'
+            };
+            
+            try {
+                const messagesCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages', currentChatRoomId, 'messages');
+                await addDoc(messagesCollectionRef, payload);
+                hideModal('attachment-modal');
+            } catch (e) {
+                console.error("Attachment send error:", e);
+                showAlert("Failed to send attachment", 'red');
+            }
+        }
+
+        // ===========================================
+        // 10. WEBRTC CALLING FUNCTIONALITY (COMPLETELY FIXED)
+        // ===========================================
+
+        const rtcConfig = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" }
+            ]
+        };
+
+        let localStream = null;
+        let remoteStream = null;
+        let peerConnection = null;
+        let callDocRef = null;
+        let offerCandidatesCol = null;
+        let answerCandidatesCol = null;
+        let callUnsubscribe = null;
+        let isMuted = false;
+        let isVideoOff = false;
+
+        // Global call listener for incoming calls
+        function setupGlobalCallListener() {
+            if (!userId) return;
+            
+            // Listen for calls where this user is the recipient
+            const callsQuery = query(
+                collection(db, "artifacts", appId, "public", "data", "calls"),
+                orderBy("timestamp", "desc"),
+                limit(10)
+            );
+            
+            unsubscribeCallListener = onSnapshot(callsQuery, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        const callData = change.doc.data();
+                        const callId = change.doc.id;
+                        
+                        // Check if this call is for the current user and they are not the caller
+                        if (callData.calleeId === userId && callData.callerId !== userId && callData.status === "calling") {
+                            showIncomingCallModal(callData, callId);
+                        }
+                    }
+                });
+            });
+        }
+
+        function showIncomingCallModal(callData, callId) {
+            document.getElementById("incoming-call-from").textContent = `From: ${callData.callerName || 'Unknown'}`;
+            document.getElementById("incoming-call-type").textContent = `${callData.callType === "video" ? "Video" : "Voice"} Call`;
+            
+            // Store the call ID for later use
+            document.getElementById("incoming-call-modal").dataset.callId = callId;
+            document.getElementById("incoming-call-modal").dataset.callerId = callData.callerId;
+            
+            showModal('incoming-call-modal');
+            
+            // Auto-reject after 30 seconds if not answered
+            setTimeout(() => {
+                if (document.getElementById("incoming-call-modal").classList.contains("hidden") === false) {
+                    rejectCall();
+                }
+            }, 30000);
+        }
+
+        function showOutgoingCallModal(contactName, callType) {
+            document.getElementById("outgoing-call-to").textContent = `To: ${contactName}`;
+            document.getElementById("outgoing-call-type").textContent = `${callType === "video" ? "Video" : "Voice"} Call`;
+            showModal('outgoing-call-modal');
+        }
+
+        window.startVoiceCall = function() {
+            if (!currentContactId || !currentChatRoomId) {
+                showAlert("Please select a chat first", "red");
+                return;
+            }
+            startCall("voice");
+        }
+
+        window.startVideoCall = function() {
+            if (!currentContactId || !currentChatRoomId) {
+                showAlert("Please select a chat first", "red");
+                return;
+            }
+            startCall("video");
+        }
+
+        async function startCall(callType) {
+            try {
+                const contactName = document.getElementById('chat-contact-name').textContent;
+                showOutgoingCallModal(contactName, callType);
+                
+                // Get user media
+                const constraints = callType === "video" ? 
+                    { audio: true, video: { width: 1280, height: 720 } } : 
+                    { audio: true, video: false };
+                
+                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                // Create peer connection
+                peerConnection = new RTCPeerConnection(rtcConfig);
+                
+                // Add local stream tracks
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+                
+                // Setup remote stream
+                remoteStream = new MediaStream();
+                document.getElementById("remote-video").srcObject = remoteStream;
+                
+                // Setup local video preview
+                const localVideo = document.getElementById("local-video");
+                localVideo.srcObject = localStream;
+                localVideo.muted = true;
+                
+                if (callType === "voice") {
+                    localVideo.style.display = "none";
+                }
+                
+                // Create call document in Firestore
+                const callData = {
+                    callerId: userId,
+                    callerName: currentUserName,
+                    calleeId: currentContactId,
+                    callType: callType,
+                    timestamp: serverTimestamp(),
+                    status: "calling"
+                };
+                
+                callDocRef = doc(collection(db, "artifacts", appId, "public", "data", "calls"));
+                await setDoc(callDocRef, callData);
+                
+                // Create collections for ICE candidates
+                offerCandidatesCol = collection(callDocRef, "offerCandidates");
+                answerCandidatesCol = collection(callDocRef, "answerCandidates");
+                
+                // Handle ICE candidates
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        addDoc(offerCandidatesCol, event.candidate.toJSON());
+                    }
+                };
+                
+                // Handle remote stream
+                peerConnection.ontrack = (event) => {
+                    event.streams[0].getTracks().forEach(track => {
+                        remoteStream.addTrack(track);
+                    });
+                };
+                
+                // Create offer
+                const offerDescription = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offerDescription);
+                
+                const offer = {
+                    type: offerDescription.type,
+                    sdp: offerDescription.sdp,
+                };
+                
+                await updateDoc(callDocRef, { offer });
+                
+                // Listen for answer
+                callUnsubscribe = onSnapshot(callDocRef, async (snapshot) => {
+                    const data = snapshot.data();
+                    if (!data) return;
+                    
+                    if (data.answer && !peerConnection.currentRemoteDescription) {
+                        const answerDescription = new RTCSessionDescription(data.answer);
+                        await peerConnection.setRemoteDescription(answerDescription);
+                    }
+                    
+                    if (data.status === "answered") {
+                        hideModal('outgoing-call-modal');
+                        document.getElementById("call-container").classList.remove("hidden");
+                        showAlert("Call connected!");
+                    }
+                    
+                    if (data.status === "rejected" || data.status === "ended") {
+                        endCall();
+                        showAlert("Call was " + data.status, "red");
+                    }
+                });
+                
+                // Listen for answer ICE candidates
+                onSnapshot(answerCandidatesCol, (snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === "added") {
+                            const candidate = new RTCIceCandidate(change.doc.data());
+                            peerConnection.addIceCandidate(candidate);
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error("Error starting call:", error);
+                showAlert("Failed to start call: " + error.message, "red");
+                cleanupCall();
+            }
+        }
+
+        window.acceptCall = async function() {
+            const callId = document.getElementById("incoming-call-modal").dataset.callId;
+            const callerId = document.getElementById("incoming-call-modal").dataset.callerId;
+            
+            if (!callId) {
+                showAlert("No call to accept", "red");
+                return;
+            }
+            
+            try {
+                callDocRef = doc(db, "artifacts", appId, "public", "data", "calls", callId);
+                const callSnapshot = await getDoc(callDocRef);
+                
+                if (!callSnapshot.exists()) {
+                    showAlert("Call no longer exists", "red");
+                    return;
+                }
+                
+                const callData = callSnapshot.data();
+                const callType = callData.callType || "voice";
+                
+                // Get user media
+                const constraints = callType === "video" ? 
+                    { audio: true, video: { width: 1280, height: 720 } } : 
+                    { audio: true, video: false };
+                
+                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                // Create peer connection
+                peerConnection = new RTCPeerConnection(rtcConfig);
+                
+                // Add local stream tracks
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+                
+                // Setup remote stream
+                remoteStream = new MediaStream();
+                document.getElementById("remote-video").srcObject = remoteStream;
+                
+                // Setup local video preview
+                const localVideo = document.getElementById("local-video");
+                localVideo.srcObject = localStream;
+                localVideo.muted = true;
+                
+                if (callType === "voice") {
+                    localVideo.style.display = "none";
+                }
+                
+                // Setup ICE candidates collections
+                offerCandidatesCol = collection(callDocRef, "offerCandidates");
+                answerCandidatesCol = collection(callDocRef, "answerCandidates");
+                
+                // Set remote description from offer
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
+                
+                // Create answer
+                const answerDescription = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answerDescription);
+                
+                const answer = {
+                    type: answerDescription.type,
+                    sdp: answerDescription.sdp,
+                };
+                
+                // Update call status and set answer
+                await updateDoc(callDocRef, {
+                    answer: answer,
+                    status: "answered"
+                });
+                
+                // Handle ICE candidates
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        addDoc(answerCandidatesCol, event.candidate.toJSON());
+                    }
+                };
+                
+                // Handle remote stream
+                peerConnection.ontrack = (event) => {
+                    event.streams[0].getTracks().forEach(track => {
+                        remoteStream.addTrack(track);
+                    });
+                };
+                
+                // Listen for offer ICE candidates
+                onSnapshot(offerCandidatesCol, (snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === "added") {
+                            const candidate = new RTCIceCandidate(change.doc.data());
+                            peerConnection.addIceCandidate(candidate);
+                        }
+                    });
+                });
+                
+                // Show call interface
+                hideModal('incoming-call-modal');
+                document.getElementById("call-container").classList.remove("hidden");
+                showAlert("Call connected!");
+                
+            } catch (error) {
+                console.error("Error accepting call:", error);
+                showAlert("Failed to accept call: " + error.message, "red");
+                cleanupCall();
+            }
+        }
+
+        window.rejectCall = async function() {
+            const callId = document.getElementById("incoming-call-modal").dataset.callId;
+            
+            if (callId) {
+                const callDoc = doc(db, "artifacts", appId, "public", "data", "calls", callId);
+                await updateDoc(callDoc, { status: "rejected" });
+                
+                // Clean up after a delay
+                setTimeout(async () => {
+                    try {
+                        await deleteDoc(callDoc);
+                    } catch (e) {
+                        console.error("Error deleting call doc:", e);
+                    }
+                }, 2000);
+            }
+            
+            hideModal('incoming-call-modal');
+            showAlert("Call rejected");
+        }
+
+        window.cancelCall = function() {
+            endCall();
+            showAlert("Call cancelled");
+        }
+
+        window.endCall = async function() {
+            if (callDocRef) {
+                await updateDoc(callDocRef, { status: "ended" });
+                
+                // Clean up after a delay
+                setTimeout(async () => {
+                    try {
+                        await deleteDoc(callDocRef);
+                    } catch (e) {
+                        console.error("Error deleting call doc:", e);
+                    }
+                }, 2000);
+            }
+            
+            hideModal('outgoing-call-modal');
+            hideModal('incoming-call-modal');
+            document.getElementById("call-container").classList.add("hidden");
+            cleanupCall();
+            showAlert("Call ended");
+        }
+
+        window.toggleMute = function() {
+            if (localStream) {
+                const audioTracks = localStream.getAudioTracks();
+                audioTracks.forEach(track => {
+                    track.enabled = !track.enabled;
+                });
+                isMuted = !isMuted;
+                
+                const muteBtn = document.getElementById("mute-btn");
+                if (isMuted) {
+                    muteBtn.innerHTML = '<i data-lucide="mic-off" class="w-5 h-5 mr-2"></i> Unmute';
+                    muteBtn.classList.remove('bg-gray-600');
+                    muteBtn.classList.add('bg-red-600');
+                } else {
+                    muteBtn.innerHTML = '<i data-lucide="mic" class="w-5 h-5 mr-2"></i> Mute';
+                    muteBtn.classList.remove('bg-red-600');
+                    muteBtn.classList.add('bg-gray-600');
+                }
+                lucide.createIcons();
+            }
+        }
+
+        window.toggleVideo = function() {
+            if (localStream) {
+                const videoTracks = localStream.getVideoTracks();
+                videoTracks.forEach(track => {
+                    track.enabled = !track.enabled;
+                });
+                isVideoOff = !isVideoOff;
+                
+                const videoBtn = document.getElementById("video-btn");
+                const localVideo = document.getElementById("local-video");
+                
+                if (isVideoOff) {
+                    videoBtn.innerHTML = '<i data-lucide="video-off" class="w-5 h-5 mr-2"></i> Video On';
+                    videoBtn.classList.remove('bg-gray-600');
+                    videoBtn.classList.add('bg-red-600');
+                    localVideo.style.display = "none";
+                } else {
+                    videoBtn.innerHTML = '<i data-lucide="video" class="w-5 h-5 mr-2"></i> Video Off';
+                    videoBtn.classList.remove('bg-red-600');
+                    videoBtn.classList.add('bg-gray-600');
+                    localVideo.style.display = "block";
+                }
+                lucide.createIcons();
+            }
+        }
+
+        function cleanupCall() {
+            try {
+                if (peerConnection) {
+                    peerConnection.close();
+                    peerConnection = null;
+                }
+                if (localStream) {
+                    localStream.getTracks().forEach(track => track.stop());
+                    localStream = null;
+                }
+                if (remoteStream) {
+                    remoteStream.getTracks().forEach(track => track.stop());
+                    remoteStream = null;
+                }
+                if (callUnsubscribe) {
+                    callUnsubscribe();
+                    callUnsubscribe = null;
+                }
+                
+                // Reset UI
+                const localVideo = document.getElementById("local-video");
+                const remoteVideo = document.getElementById("remote-video");
+                if (localVideo) {
+                    localVideo.srcObject = null;
+                    localVideo.style.display = "block";
+                }
+                if (remoteVideo) remoteVideo.srcObject = null;
+                
+                // Reset control buttons
+                const muteBtn = document.getElementById("mute-btn");
+                const videoBtn = document.getElementById("video-btn");
+                if (muteBtn) {
+                    muteBtn.innerHTML = '<i data-lucide="mic" class="w-5 h-5 mr-2"></i> Mute';
+                    muteBtn.classList.remove('bg-red-600');
+                    muteBtn.classList.add('bg-gray-600');
+                }
+                if (videoBtn) {
+                    videoBtn.innerHTML = '<i data-lucide="video" class="w-5 h-5 mr-2"></i> Video Off';
+                    videoBtn.classList.remove('bg-red-600');
+                    videoBtn.classList.add('bg-gray-600');
+                }
+                lucide.createIcons();
+                
+            } catch (error) {
+                console.warn("Error during call cleanup:", error);
+            }
+        }
+
+        // ===========================================
+        // 11. INITIAL LOAD & EVENT LISTENERS
+        // ===========================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setLanguage(currentLang);
+            initFirebase();
+            
+            window.addEventListener('click', function(e) {
+                const menuContainer = document.getElementById('menu-container');
+                const menu = document.getElementById('kebab-menu');
+                if (!menu.classList.contains('hidden') && !menuContainer.contains(e.target)) {
+                    toggleMenu();
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
